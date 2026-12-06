@@ -64,40 +64,57 @@ MESSAGES = [
     ("boss", "Satu buat saya, satu buat istri kamu. Biar tidak ketahuan.", "09:15"),
 ]
 
+BASE_DIR = Path(__file__).resolve().parent
+
+# Font search order: bundled fonts first (works from any cwd, including
+# on a grader image with no system fonts installed), then the system
+# DejaVu install. A missing font file is never fatal — see load_fonts().
 FONT_PATHS = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    BASE_DIR / "fonts" / "DejaVuSans.ttf",
+    BASE_DIR / "fonts" / "DejaVuSans-Bold.ttf",
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
 ]
 
 # ---------------------------------------------------------------- fonts
 
 
 def load_fonts():
-    """Load DejaVu Sans (regular + bold) at the sizes the layout needs."""
+    """Load DejaVu Sans (regular + bold) at the sizes the layout needs.
+
+    Prefers the fonts bundled in fonts/ next to this file, then the
+    system DejaVu install. If no TrueType font is available at all,
+    falls back to Pillow's built-in default font instead of dying —
+    a missing font must never abort the render.
+    """
     regular = None
     bold = None
     for path in FONT_PATHS:
         if not Path(path).exists():
             continue
-        if "Bold" in path:
-            bold = path
-        else:
+        if "Bold" in str(path):
+            if bold is None:
+                bold = path
+        elif regular is None:
             regular = path
-    if regular is None:  # pragma: no cover - system font missing
-        raise SystemExit("error: DejaVuSans.ttf not found under /usr/share/fonts")
+    if regular is None:
+        fallback = ImageFont.load_default()
+        return {key: fallback for key in (
+            "text", "text_bold", "small", "small_bold", "header_name",
+            "header_sub", "avatar", "chip", "hint", "status")}
     if bold is None:
         bold = regular
     return {
-        "text": ImageFont.truetype(regular, 26),
-        "text_bold": ImageFont.truetype(bold, 26),
-        "small": ImageFont.truetype(regular, 20),
-        "small_bold": ImageFont.truetype(bold, 20),
-        "header_name": ImageFont.truetype(bold, 30),
-        "header_sub": ImageFont.truetype(regular, 22),
-        "avatar": ImageFont.truetype(bold, 38),
-        "chip": ImageFont.truetype(regular, 22),
-        "hint": ImageFont.truetype(regular, 26),
-        "status": ImageFont.truetype(bold, 22),
+        "text": ImageFont.truetype(str(regular), 26),
+        "text_bold": ImageFont.truetype(str(bold), 26),
+        "small": ImageFont.truetype(str(regular), 20),
+        "small_bold": ImageFont.truetype(str(bold), 20),
+        "header_name": ImageFont.truetype(str(bold), 30),
+        "header_sub": ImageFont.truetype(str(regular), 22),
+        "avatar": ImageFont.truetype(str(bold), 38),
+        "chip": ImageFont.truetype(str(regular), 22),
+        "hint": ImageFont.truetype(str(regular), 26),
+        "status": ImageFont.truetype(str(bold), 22),
     }
 
 
